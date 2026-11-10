@@ -67,10 +67,10 @@ function featureSvg(f: Feature): string {
     if (f.type === 'wall') {
       // Straight segments with sharp corners: a stone wall, not a curve.
       const d = 'M' + f.points.map((p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join('L');
-      const line = (extra: string) => `<path d="${d}" fill="none" stroke-linejoin="miter" stroke-linecap="butt" ${extra}/>`;
+      const line = (extra: string, join = 'miter') => `<path d="${d}" fill="none" stroke-linejoin="${join}" stroke-linecap="butt" ${extra}/>`;
       return `<g ${id}>${line(`stroke="${PALETTE.ink}" stroke-width="3.2"`)}${line(`stroke="${PALETTE.stone}" stroke-width="2"`)}` +
         `${line(`stroke="${PALETTE.ink}" stroke-opacity=".55" stroke-width="2" stroke-dasharray=".35 3.65"`)}` +
-        `${line('stroke="transparent" stroke-width="6" stroke-linejoin="round"')}</g>`;
+        `${line('stroke="transparent" stroke-width="6"', 'round')}</g>`;
     }
     if (f.type === 'river') {
       const w = f.width ?? 6;
