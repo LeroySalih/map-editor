@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, createMap, deleteMap, listMaps, openMap, saveMap } from './api';
+import { ApiError, createMap, createToken, deleteMap, listMaps, listTokens, openMap, revokeToken, saveMap, setApiBase } from './api';
 
 const reply = (body: unknown, status = 200) => new Response(body === null ? null : JSON.stringify(body), { status });
 function fake(res: Response | Error) {
@@ -37,5 +37,27 @@ describe('map server client', () => {
   });
   it('reports an unreachable server', async () => {
     await expect(listMaps('t', fake(new TypeError('net')).f)).rejects.toMatchObject({ status: 0, code: 'offline' });
+  });
+});
+
+describe('access tokens and the server address', () => {
+  it('lists, creates and revokes tokens', async () => {
+    let r = fake(reply([{ id: 't1', name: 'laptop', createdAt: 'a', expiresAt: 'b', lastUsedAt: null }]));
+    expect((await listTokens('jwt', r.f))[0].name).toBe('laptop');
+    expect(r.calls[0].url).toBe('/api/v1/tokens');
+    r = fake(reply({ id: 't2', name: 'n', token: 'mep_secret', createdAt: 'a', expiresAt: 'b' }, 201));
+    expect((await createToken('jwt', 'n', 30, r.f)).token).toBe('mep_secret');
+    expect(JSON.parse(r.calls[0].init.body as string)).toEqual({ name: 'n', days: 30 });
+    r = fake(reply(null, 204));
+    await expect(revokeToken('jwt', 'a/b', r.f)).resolves.toBeUndefined();
+    expect(r.calls[0].url).toBe('/api/v1/tokens/a%2Fb');
+    expect(r.calls[0].init.method).toBe('DELETE');
+  });
+  it('can be pointed at a server by address (used by the MCP program)', async () => {
+    setApiBase('https://maps.example.org/');
+    const r = fake(reply([]));
+    await listMaps('t', r.f);
+    expect(r.calls[0].url).toBe('https://maps.example.org/api/v1/maps');
+    setApiBase('');
   });
 });

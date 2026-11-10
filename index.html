@@ -34,6 +34,7 @@
     <button id="save-remote" hidden>Save to my account</button>
     <button id="save-new" hidden>Save as new</button>
     <button id="my-maps" hidden>My maps</button>
+    <button id="my-tokens" hidden>Access tokens</button>
     <span id="who" hidden></span>
     <button id="signout" hidden>Sign out</button>
     <span id="auth-msg" role="status"></span>
@@ -62,6 +63,23 @@
   <p id="mymaps-msg" role="status"></p>
   <ul id="mymaps-list"></ul>
   <button id="mymaps-close">Close</button>
+</dialog>
+<dialog id="tokens">
+  <h2>Access tokens</h2>
+  <p class="note">A token lets a tool such as the MCP program use your saved maps without signing in. Treat it like a password: it is shown once, and you can revoke it here at any time.</p>
+  <form id="token-form">
+    <input id="token-name" type="text" maxlength="60" placeholder="What is it for? e.g. MCP on my laptop" aria-label="Token name">
+    <select id="token-days" aria-label="Lasts"><option value="30">30 days</option><option value="90" selected>90 days</option><option value="365">1 year</option></select>
+    <button type="submit">Create token</button>
+  </form>
+  <div id="token-new" hidden>
+    <p>Copy it now. You will not see it again:</p>
+    <code id="token-value"></code>
+    <button id="token-copy" type="button">Copy</button>
+  </div>
+  <p id="tokens-msg" role="status"></p>
+  <ul id="tokens-list"></ul>
+  <button id="tokens-close" type="button">Close</button>
 </dialog>
 <script type="module" src="/src/main.ts"></script>
 </body>

@@ -37,6 +37,9 @@ export const CLOSED: Record<Terrain, boolean> = {
   wall: false, bridge: false, port: false,
 };
 
+/** The fewest points a piece needs: an area needs 3, a line or a straight piece 2. */
+export const minPoints = (t: Terrain): number => (CLOSED[t] ? 3 : 2);
+
 /** Straight two-point pieces: click the start, then the end. (Walls are multi-point polylines.) */
 export const STRAIGHT: readonly Terrain[] = ['bridge', 'port'];
 export const isStraight = (t: string): boolean => (STRAIGHT as readonly string[]).includes(t);

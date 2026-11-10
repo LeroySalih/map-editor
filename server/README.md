@@ -35,4 +35,6 @@ To serve the editor from the server: `npm run build`, then `MAP_STATIC_DIR=../di
 - `DELETE /maps/{id}` -> 204
 - `GET /health`
 
+- `GET /tokens`, `POST /tokens {name, days?}` (the secret is returned once), `DELETE /tokens/{id}`: personal access tokens (`mep_...`, hash stored, 90 days by default, up to 365, 10 per person). They work like the owner's sign-in for the maps endpoints, but **only a DINO sign-in can manage tokens**.
+
 Another person's map is always 404. Errors are `{"error": {"code", "message"}}`.

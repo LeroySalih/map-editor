@@ -8,7 +8,11 @@ export interface MapSummary { id: string; title: string; version: number; update
 export interface MapRecord extends MapSummary { doc: unknown }
 export interface Saved { id: string; version: number; updatedAt: string }
 
-const base = (): string => ((import.meta.env?.VITE_API_URL ?? '') as string).replace(/\/+$/, '') + '/api/v1';
+let baseOverride: string | undefined;
+/** Point the client at a server by address. The browser leaves this alone (same origin, or VITE_API_URL); the MCP program sets it. */
+export const setApiBase = (url: string): void => { baseOverride = url.replace(/\/+$/, ''); };
+const base = (): string =>
+  (baseOverride ?? ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_API_URL ?? '')).replace(/\/+$/, '') + '/api/v1';
 
 async function call<T>(token: string, method: string, path: string, body?: unknown, f: Fetch = fetch): Promise<T> {
   let res: Response;
@@ -34,3 +38,12 @@ export const createMap = (token: string, doc: unknown, f?: Fetch) => call<Saved>
 export const saveMap = (token: string, id: string, doc: unknown, baseVersion: number, f?: Fetch) =>
   call<Saved>(token, 'PUT', `/maps/${encodeURIComponent(id)}`, { doc, baseVersion }, f);
 export const deleteMap = (token: string, id: string, f?: Fetch) => call<void>(token, 'DELETE', `/maps/${encodeURIComponent(id)}`, undefined, f);
+
+/** A personal access token as listed: never the secret itself. */
+export interface AccessToken { id: string; name: string; createdAt: string; expiresAt: string; lastUsedAt: string | null }
+/** Returned once, when a token is made. */
+export interface NewAccessToken { id: string; name: string; token: string; createdAt: string; expiresAt: string }
+// Token management needs a real DINO sign-in token: the server refuses it for an access token.
+export const listTokens = (token: string, f?: Fetch) => call<AccessToken[]>(token, 'GET', '/tokens', undefined, f);
+export const createToken = (token: string, name: string, days: number, f?: Fetch) => call<NewAccessToken>(token, 'POST', '/tokens', { name, days }, f);
+export const revokeToken = (token: string, id: string, f?: Fetch) => call<void>(token, 'DELETE', `/tokens/${encodeURIComponent(id)}`, undefined, f);

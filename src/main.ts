@@ -1,9 +1,10 @@
-import { ApiError, createMap, deleteMap, listMaps, openMap, saveMap } from './api';
+import { ApiError, createMap, createToken, deleteMap, listMaps, listTokens, openMap, revokeToken, saveMap } from './api';
 import { dist } from './geometry';
+import { nextObjectiveLabel, nextSpawnLabel } from './markers';
 import { idsInRect, rectOf } from './select';
 import { genMap } from './generate';
 import {
-  CLOSED, DEFAULT_BG, SHEET, isStraight, newDoc, uid, validate, type MapDoc, type Pt, type Terrain,
+  DEFAULT_BG, SHEET, isStraight, minPoints, newDoc, uid, validate, type MapDoc, type Pt, type Terrain,
 } from './model';
 import { renderSvg } from './render';
 import {
@@ -70,7 +71,7 @@ function toMm(e: MouseEvent): Pt {
 
 function finishDraft() {
   if (tool === 'select' || tool === 'objective' || tool === 'spawn') return;
-  const need = CLOSED[tool] ? 3 : 2;
+  const need = minPoints(tool);
   if (draft.length >= need) {
     snapshot();
     doc.features.push({
@@ -98,11 +99,11 @@ $('sheet').addEventListener('click', (e) => {
     draw();
   } else if (tool === 'objective') {
     snapshot();
-    doc.objectives.push({ id: uid(), x: p[0], y: p[1], label: nextObjectiveLabel() });
+    doc.objectives.push({ id: uid(), x: p[0], y: p[1], label: nextObjectiveLabel(doc.objectives) });
     draw();
   } else if (tool === 'spawn') {
     snapshot();
-    doc.spawns.push({ id: uid(), x: p[0], y: p[1], label: nextSpawnLabel() });
+    doc.spawns.push({ id: uid(), x: p[0], y: p[1], label: nextSpawnLabel(doc.spawns) });
     draw();
   } else {
     if (draft.length && dist(draft[draft.length - 1], p) < 0.5) return;
@@ -169,23 +170,6 @@ function setTool(t: Tool) {
 }
 document.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((b) =>
   b.addEventListener('click', () => setTool(b.dataset.tool as Tool)));
-
-/** The smallest positive number no objective uses yet, so deleting marker 2 and adding one gives 2 again, never a second 3. */
-function nextObjectiveLabel(): string {
-  const used = new Set(doc.objectives.map((o) => o.label));
-  let n = 1;
-  while (used.has(String(n))) n++;
-  return String(n);
-}
-
-/** Spawn points are lettered: the first unused of A..Z, then Z1, Z2 ... */
-function nextSpawnLabel(): string {
-  const used = new Set(doc.spawns.map((s) => s.label));
-  for (let i = 0; ; i++) {
-    const label = i < 26 ? String.fromCharCode(65 + i) : `Z${i - 25}`;
-    if (!used.has(label)) return label;
-  }
-}
 
 function deleteSelected() {
   if (!selected.size) return;
@@ -342,6 +326,7 @@ function renderAuth(msg = '') {
   $('save-remote').textContent = remote ? 'Save changes' : 'Save to my account';   // saving again updates the linked map
   $('save-new').hidden = person === null || remote === null;                         // only meaningful once a map is linked
   $('my-maps').hidden = person === null;
+  $('my-tokens').hidden = person === null;
   const who = $('who');
   who.hidden = person === null;
   who.textContent = person ? (person.name ?? `Signed in (${person.id.slice(0, 8)})`) : '';
@@ -456,6 +441,62 @@ async function showMyMaps() {
   } catch (e) { msg.textContent = failText(e); }
 }
 $('my-maps').addEventListener('click', () => void showMyMaps());
+
+// Access tokens: a person makes these while signed in with DINO, and gives one to a tool (the MCP program).
+const tokDlg = $<HTMLDialogElement>('tokens');
+async function showTokens() {
+  if (!accessToken) return;
+  const msg = $('tokens-msg'), list = $('tokens-list');
+  list.textContent = ''; msg.textContent = 'Loading…';
+  if (!tokDlg.open) tokDlg.showModal();
+  try {
+    const tokens = await authed((t) => listTokens(t));
+    msg.textContent = tokens.length ? '' : 'You have no access tokens.';
+    for (const k of tokens) {
+      const li = document.createElement('li');
+      const name = document.createElement('span'); name.className = 'name'; name.textContent = k.name;
+      const when = document.createElement('span'); when.className = 'when';
+      when.textContent = `used ${k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleDateString() : 'never'} · expires ${new Date(k.expiresAt).toLocaleDateString()}`;
+      const del = document.createElement('button'); del.textContent = 'Revoke';
+      let armed = false;
+      del.addEventListener('click', async () => {
+        if (!armed) { armed = true; del.textContent = 'Really revoke?'; return; }
+        try {
+          await authed((t) => revokeToken(t, k.id));
+          li.remove();
+          if (!list.children.length) msg.textContent = 'You have no access tokens.';
+        } catch (e) { msg.textContent = failText(e); }
+      });
+      li.append(name, when, del);
+      list.append(li);
+    }
+  } catch (e) { msg.textContent = failText(e); }
+}
+$('my-tokens').addEventListener('click', () => { $('token-new').hidden = true; void showTokens(); });
+$('token-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const nameBox = $<HTMLInputElement>('token-name');
+  const name = nameBox.value.trim();
+  if (!name) { $('tokens-msg').textContent = 'Give the token a name first, so you can tell your tokens apart.'; return; }
+  try {
+    const made = await authed((t) => createToken(t, name, Number($<HTMLSelectElement>('token-days').value)));
+    nameBox.value = '';
+    $('token-value').textContent = made.token;
+    $('token-new').hidden = false;
+    await showTokens();
+  } catch (err) { $('tokens-msg').textContent = failText(err); }
+});
+$('token-copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('token-value').textContent ?? ''); $('token-copy').textContent = 'Copied'; }
+  catch { // clipboard refused: select it so Ctrl+C works
+    const r = document.createRange(); r.selectNodeContents($('token-value'));
+    const sel = getSelection(); sel?.removeAllRanges(); sel?.addRange(r);
+    $('token-copy').textContent = 'Press Ctrl+C';
+  }
+  setTimeout(() => { $('token-copy').textContent = 'Copy'; }, 2500);
+});
+$('tokens-close').addEventListener('click', () => { $('token-value').textContent = ''; $('token-new').hidden = true; tokDlg.close(); });
+tokDlg.addEventListener('close', () => { $('token-value').textContent = ''; $('token-new').hidden = true; });   // the secret does not linger in the page
 $('mymaps-close').addEventListener('click', () => dlg.close());
 
 (async () => {

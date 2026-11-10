@@ -13,6 +13,15 @@ input,textarea{background:#2c2820;color:var(--ink);border:1px solid #555;padding
 dialog{background:var(--panel);color:var(--ink);border:1px solid #555;padding:16px;min-width:min(420px,calc(100vw - 32px))}
 dialog::backdrop{background:#000a}
 dialog h2{margin:0 0 8px;font-size:18px}
+#token-form{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#token-form input{flex:1;min-width:180px;width:auto}
+#token-new{margin:8px 0;padding:8px;border:1px solid var(--accent)}
+#token-value{display:block;word-break:break-all;user-select:all;margin:4px 0;font-family:ui-monospace,monospace}
+dialog .note{opacity:.75;max-width:460px}
+#tokens-list{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:40vh;overflow:auto}
+#tokens-list li{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #3a352b}
+#tokens-list .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tokens-list .when{opacity:.6;font-size:12px}
 #mymaps-list{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:50vh;overflow:auto}
 #mymaps-list li{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #3a352b}
 #mymaps-list .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

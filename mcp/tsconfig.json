@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM"],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": [
+    "src/**/*.ts",
+    "../src/model.ts", "../src/render.ts", "../src/generate.ts", "../src/select.ts",
+    "../src/geometry.ts", "../src/rng.ts", "../src/markers.ts", "../src/api.ts"
+  ]
+}
